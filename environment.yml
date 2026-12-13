@@ -1,0 +1,9 @@
+name: optimark
+channels:
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -r requirements.lock
+      - -e .

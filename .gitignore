@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# --- OptiMark ---
+data/
+models/*.onnx
+models/*.pth
+models/*.tar
+models/_rf_download/
+*.db
+reports/
+dist/
+wheelhouse/
+.streamlit/secrets.toml
+docs/

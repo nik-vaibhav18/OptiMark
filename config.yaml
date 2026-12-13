@@ -1,0 +1,81 @@
+# OptiMark configuration. Every tunable lives here.
+# Override any key with an env var: OPTIMARK__<SECTION>__<KEY>=value  (e.g. OPTIMARK__MATCH__T_ACCEPT=0.42)
+# Select the active profile with OPTIMARK_PROFILE (default below) or `--profile` on the CLI.
+
+profile: gpu_accurate          # gpu_accurate | cpu_fast
+offline: true                  # block any network use at runtime (also: OPTIMARK_OFFLINE=1)
+cpu_fallback_profile: cpu_fast # used automatically when a GPU profile is selected but no NVIDIA driver exists
+
+paths:
+  data_dir: data               # gallery photos, session evidence, videos
+  models_dir: models
+  manifest: models/manifest.json
+  reports_dir: reports
+db_url: sqlite:///data/optimark.db   # swap for postgresql+psycopg://... or mssql+pyodbc://... later
+
+# ---- Profiles: which models run where -------------------------------------------------------
+profiles:
+  gpu_accurate:
+    detector: retinaface       # retinaface | yunet
+    embedder: sface
+    providers: [CUDAExecutionProvider, CPUExecutionProvider]
+    det_long_side: 1280        # frame is resized so its long side is this before detection
+    tile: auto                 # auto = 2x2 tiles when frame long side > tile_min_side | on | off
+  cpu_fast:
+    detector: yunet
+    embedder: sface
+    providers: [CPUExecutionProvider]
+    det_long_side: 960
+    tile: off
+
+# ---- Video + detection ----------------------------------------------------------------------
+video:
+  sample_fps: 8                # frames per second actually processed (6 missed fast walkers on ChokePoint; 8 = 1.2x real time on a 3050 Ti)
+detect:
+  score_min: 0.3               # raw detector floor (weak boxes help the tracker; recognition needs quality.min_det_score)
+  nms_iou: 0.4
+  tile_min_side: 1400          # tiling auto-enables above this long side
+  tile_grid: 2                 # 2 => 2x2 tiles
+  tile_overlap: 0.15
+
+# ---- Quality gate (only good faces are embedded) --------------------------------------------
+quality:
+  min_eye_dist_px: 18
+  min_det_score: 0.6
+  min_blur_var: 25.0           # variance of Laplacian on the aligned crop
+  max_yaw_deg: 45
+  max_pitch_deg: 45
+  pitch_ref: 0.60              # nose-eye / mouth-eye height ratio of a frontal face as drawn by the detector
+
+# ---- Tracker (ByteTrack) --------------------------------------------------------------------
+track:
+  high_score: 0.6
+  low_score: 0.3
+  match_iou: 0.3
+  match_iou_low: 0.2
+  max_age_frames: 12           # processed frames a lost track is kept alive
+  min_hits: 2
+
+# ---- Recognition / decision -----------------------------------------------------------------
+match:
+  buffer_k: 10                 # best-K embeddings kept per track
+  top_templates: 2             # person score = mean of their top-N template similarities
+  t_accept: 0.537               # cosine sim to accept (calibrated by `optimark eval`)
+  t_review: 0.451               # between t_review and t_accept -> REVIEW
+  margin: 0.05                 # accepted score must beat the 2nd-best person by this
+  n_min: 3                     # min good frames that agree
+  unknown_cluster_sim: 0.5     # unknown faces above this similarity share a cluster
+
+# ---- Enrollment -----------------------------------------------------------------------------
+enroll:
+  min_face_px: 60
+  det_long_side: 800           # detection size for portrait photos (faces are large; do not upscale like CCTV frames)
+  require_single_face: true
+
+# ---- Evaluation -----------------------------------------------------------------------------
+eval:
+  target_far: 0.001            # target false-accept rate when calibrating t_accept
+
+# ---- Privacy --------------------------------------------------------------------------------
+privacy:
+  evidence_retention_days: 30  # `optimark purge` removes older evidence crops
