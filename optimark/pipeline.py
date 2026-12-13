@@ -159,8 +159,10 @@ def _save_jpg(path: Path, img: np.ndarray) -> str:
 
 
 def process_video(cfg: Cfg, video: str | Path, gal, progress: Progress | None = None,
-                  max_seconds: float | None = None) -> dict:
+                  max_seconds: float | None = None, on_frame=None) -> dict:
     """Vision-only pass (no database writes): detect -> quality -> track -> embed -> per-track decision.
+    `on_frame(frame, t, total, matched, live, stats)` is an optional live hook (used by the UI); `live` maps
+    track_id -> provisional Decision (None while no good face has been seen yet).
     Returns dict(decisions={track_id: (Decision, TrackBuffer)}, frame_dets, boxes={track_id: [(frame_idx, box)]}, stats)."""
     info = vision.video_info(video)
     detect, embed = get_models(cfg)
@@ -197,6 +199,9 @@ def process_video(cfg: Cfg, video: str | Path, gal, progress: Progress | None = 
         for tid in [k for k in bufs if k not in alive]:   # track lost for good -> decide now
             finalize(tid)
         stats["frames"] += 1; stats["faces"] += len(faces); stats["good_faces"] += len(to_embed)
+        if on_frame and stats["frames"] % 3 == 0:
+            live = {tid: (decide(gal, bufs[tid], cfg) if bufs[tid].embs else None) for tid, _ in matched}
+            on_frame(frame, t, total, matched, live, dict(stats, tracks=len(decisions) + len(bufs)))
         if progress and stats["frames"] % 5 == 0:
             done = t / total if total else 0
             el = time.time() - t_start
@@ -210,7 +215,7 @@ def process_video(cfg: Cfg, video: str | Path, gal, progress: Progress | None = 
 
 
 def run_attendance(cfg: Cfg, video: str | Path, session_name: str, annotate: bool = False,
-                   progress: Progress | None = None, max_seconds: float | None = None) -> dict:
+                   progress: Progress | None = None, max_seconds: float | None = None, on_frame=None) -> dict:
     """Process one video and write attendance to the database. Returns a summary dict (includes session_id)."""
     video = Path(video)
     vision.video_info(video)  # fail early on unreadable files
@@ -224,10 +229,14 @@ def run_attendance(cfg: Cfg, video: str | Path, session_name: str, annotate: boo
     out_dir = Path(cfg.paths.data_dir) / "sessions" / str(sid)
     stats: dict = {}
     try:
-        res = process_video(cfg, video, gal, progress, max_seconds)
+        res = process_video(cfg, video, gal, progress, max_seconds, on_frame)
         stats = res["stats"]
+        if progress:
+            progress(0.99, "saving attendance")
         labels = _persist(cfg, sid, res["decisions"], gal, out_dir, stats)
         if annotate:
+            if progress:
+                progress(0.99, "rendering annotated video")
             ann = out_dir / "annotated.mp4"
             write_annotated(video, res["frame_dets"], labels, ann, cfg.video.sample_fps, max_seconds)
             stats["annotated_video"] = str(ann)
