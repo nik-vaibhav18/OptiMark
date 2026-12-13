@@ -1,0 +1,22 @@
+{
+  "models": {
+    "yunet": {
+      "file": "face_detection_yunet_2026may.onnx",
+      "license": "MIT (OpenCV Zoo)",
+      "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2026may.onnx",
+      "sha256": "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"
+    },
+    "sface": {
+      "file": "face_recognition_sface_2021dec.onnx",
+      "license": "Apache-2.0 (OpenCV Zoo)",
+      "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
+      "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
+    },
+    "retinaface": {
+      "file": "retinaface_r50.onnx",
+      "license": "MIT (biubug6/Pytorch_Retinaface)",
+      "url": "https://drive.google.com/drive/folders/1oZRSG0ZegbVkVwUd8wUIQx8W7yfZ_ki1  (exported to ONNX with `export-retinaface`)",
+      "sha256": "f28a39a95a407afd6cc680fd2743e7fbe89389c6ea8e815f7b50d53ebd3d2149"
+    }
+  }
+}
